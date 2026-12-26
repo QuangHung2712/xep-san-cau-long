@@ -4,7 +4,9 @@ Web giúp host buổi giao lưu xếp sân đánh đôi: ai cũng được đán
 
 ## Chạy
 
-Mở `index.html` bằng trình duyệt. Không cần cài đặt hay server. Để dùng trên điện thoại, đưa thư mục này lên một dịch vụ web tĩnh (GitHub Pages, Netlify, Cloudflare Pages).
+Bản đang chạy: https://quanghung2712.github.io/xep-san-cau-long/ (tự cập nhật sau mỗi lần push lên nhánh `main`).
+
+Chạy trên máy: mở `index.html` bằng trình duyệt, không cần cài đặt hay server.
 
 Mặc định dữ liệu lưu trong `localStorage` của trình duyệt, mỗi máy một bản riêng. Muốn nhiều host dùng chung thì nối Google Sheet, xem `google-sheet/HUONG-DAN.md`.
 
