@@ -649,7 +649,10 @@
     close() { dlg.close(); },
     add: rosterDialog,
     'add-as'(d) {
+      const changed = addAs() !== d.v;
       state.addAs = d.v; save();
+      // Đang ở ô nhập mà chuyển sang Đã tới sân: đưa về danh sách để chọn, trừ khi đã gõ dở tên
+      if (changed && d.v === 'here' && $('add-names') && !$('add-names').value.trim() && available().length) rosterDialog();
       $('r-as').innerHTML = asSwitch();
       if ($('r-list')) {
         const ok = new Set(available().map(r => keyOf(r.name)));
