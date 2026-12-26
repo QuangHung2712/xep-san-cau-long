@@ -8,7 +8,7 @@ Bản đang chạy: https://quanghung2712.github.io/xep-san-cau-long/ (tự cậ
 
 Chạy trên máy: mở `index.html` bằng trình duyệt, không cần cài đặt hay server.
 
-Mặc định dữ liệu lưu trong `localStorage` của trình duyệt, mỗi máy một bản riêng. Muốn nhiều host dùng chung thì nối Google Sheet, xem `google-sheet/HUONG-DAN.md`.
+Mặc định dữ liệu lưu trong `localStorage` của trình duyệt, mỗi máy một bản riêng. Muốn nhiều host dùng chung thì nối Google Sheet, xem `google-sheet/HUONG-DAN.md`. Điền link `/exec` vào `js/config.js` thì mọi máy mở trang là tự nối vào Sheet đó.
 
 ## Đăng ký trước và điểm danh
 

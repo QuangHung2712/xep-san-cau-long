@@ -119,6 +119,8 @@
       return (x.origin === 'https://script.google.com' && /^\/(a\/)?macros\/.+\/exec$/.test(x.pathname)) || (x.origin === location.origin && x.pathname === '/exec');
     } catch { return false; }
   }
+  // Link gắn sẵn trong js/config.js: mở trang là tự nối, máy nào cũng dùng chung một Sheet
+  const HOME = validUrl(window.SHEET_URL) && window.SHEET_URL ? window.SHEET_URL : '';
   let cloud = loadCloud(), syncing = false, syncTimer, syncError = '', lastSync = 0;
   const pending = () => (cloud ? D.diff(cloud.base, toDoc(state)) : []);
   function saveCloud() {
@@ -197,7 +199,8 @@
 
   /* first: bản trên Sheet ở lần nối đầu tiên */
   function attach(url, first) {
-    const isNew = !first.doc.settings.length;
+    // Sheet chưa có buổi nào mà máy này đang có: đưa buổi của máy này lên
+    const isNew = !first.doc.settings.length || (url === HOME && !first.doc.players.length && state.players.length > 0);
     if (!isNew) {
       // Sheet đã có dữ liệu: dùng bản đó, chỉ góp thêm người đã lưu của máy này
       const mine = state.roster;
@@ -217,8 +220,31 @@
     save(); saveCloud(); render(); syncSoon(0);
     toast(isNew ? 'Đã nối. Dữ liệu của máy này đang được đưa lên Google Sheet.' : 'Đã nối và lấy dữ liệu từ Google Sheet.');
   }
+  /* Tự nối tới Sheet gắn sẵn. Chỉ hỏi khi cả máy này và Sheet đều đang có người. */
+  async function autoConnect() {
+    if (!HOME || (cloud && cloud.url === HOME)) return;
+    try {
+      const first = await call(HOME, { rev: -1, changes: [] });
+      if (cloud && cloud.url === HOME) return;
+      if (dlg.open) return setTimeout(autoConnect, 2000);      // đang nhập dở, đợi đóng hộp thoại
+      if (first.doc.players.length && state.players.length) {
+        joining = { url: HOME, first };
+        confirmDialog('Dùng dữ liệu trên Google Sheet?', `Máy này đang có ${state.players.length} người trong buổi, Google Sheet cũng đang có ${first.doc.players.length} người. Nếu đồng ý, buổi trên máy này được thay bằng buổi trên Sheet. Nếu cần giữ lại, hãy bấm Không rồi Xuất file trong Cài đặt.`, 'use-sheet', 'Dùng dữ liệu trên Sheet');
+      } else attach(HOME, first);
+    } catch (e) {
+      $('offline').hidden = false;
+      $('offline').textContent = e.message + ' Đang thử lại, dữ liệu tạm lưu trên máy này.';
+      setTimeout(autoConnect, RETRY);
+    }
+  }
   const inviteLink = () => location.href.split('#')[0] + '#sheet=' + encodeURIComponent(cloud.url);
   function cloudDialog(url = '') {
+    if (HOME && !url) {
+      const n = pending().length, on = cloud && cloud.url === HOME;
+      openDialog('Google Sheet', `<div class="stack"><p style="margin:0">${syncError ? esc(syncError) : on ? 'Đang tự lưu lên Google Sheet.' : 'Chưa nối được, tải lại trang để thử lại.'} ${n ? 'Còn thay đổi chưa gửi.' : on && lastSync ? 'Cập nhật lúc ' + clock(lastSync) + '.' : ''}</p>
+        ${on ? '<div class="row"><button class="primary" data-act="sync-now">Cập nhật ngay</button></div>' : ''}</div>`);
+      return;
+    }
     if (!cloud || url) {
       openDialog('Dùng chung qua Google Sheet', `<form data-form="cloud"><p style="margin:0">Nhiều host cùng quản lý một buổi, ai sửa thì máy khác tự cập nhật sau vài giây.</p>
         <label>Link của Google Sheet<input id="cloud-url" type="url" value="${esc(url)}" placeholder="https://script.google.com/macros/s/.../exec" required></label>
@@ -929,12 +955,14 @@
   render();
   drawCloud();
   syncSoon(0);
+  autoConnect();
   function readInvite() {
     const invite = /^#sheet=(.+)$/.exec(location.hash);
     if (!invite) return;
     history.replaceState(null, '', location.pathname + location.search);
     let url = '';
     try { url = decodeURIComponent(invite[1]); } catch { /* link hỏng */ }
+    if (HOME) return;
     if (!validUrl(url)) toast('Link mời không đúng.');
     else if (!cloud || cloud.url !== url) cloudDialog(url);
   }

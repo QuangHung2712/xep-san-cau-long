@@ -19,6 +19,10 @@ Chỉ một host làm phần này, một lần. Bước 1 và 2 làm trên máy 
 
 ## 3. Nối app
 
+**Tự nối (dùng một Sheet duy nhất):** dán link `/exec` vào `js/config.js` rồi đưa trang lên lại. Máy nào mở trang cũng tự nối, bỏ qua phần còn lại của bước này. Ai biết địa chỉ trang đều xem và sửa được danh sách.
+
+Nếu để trống `js/config.js` thì nối tay như sau.
+
 **Nối lần đầu từ máy đang có dữ liệu** (ví dụ điện thoại bạn đang dùng để xếp sân). Máy nối đầu tiên đưa dữ liệu của nó lên Sheet; các máy nối sau sẽ lấy dữ liệu từ Sheet thay cho buổi của máy đó. Hãy gửi link `/exec` sang máy ấy rồi:
 
 1. Trong app, bấm biểu tượng đám mây ở góc trên, dán link vừa chép, bấm **Kết nối**. Dữ liệu trên máy này được đưa lên Sheet.
