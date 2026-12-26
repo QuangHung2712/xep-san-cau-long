@@ -321,7 +321,7 @@
     if (!state.players.length) {
       $('courts').innerHTML = `<div class="card empty"><h2>Thêm người chơi để bắt đầu</h2>
         <p>Dán danh sách tên kèm trình, app sẽ gợi ý ai vào sân.</p>
-        <div class="row"><button class="primary" data-act="add">Thêm người chơi</button><button class="ghost" data-act="sample">Thử dữ liệu mẫu</button></div></div>`;
+        <div class="row"><button class="primary" data-act="add">Thêm người chơi</button></div></div>`;
       return;
     }
     const waiting = state.players.filter(p => p.status === 'here' && !st.byId[p.id].playing).length;
@@ -469,8 +469,8 @@
 
   /* items: { name, gender?, level? }. Thiếu thông tin thì lấy từ danh sách đã lưu, rồi mới tới mặc định.
    * Người đang nghỉ hoặc đã về mà được chọn lại thì cho vào lại. */
-  function addPlayers(items, { gender = null, level = 0, keep = true, as = addAs() } = {}) {
-    const came = as === 'here';
+  function addPlayers(items, { gender = null, level = 0 } = {}) {
+    const came = addAs() === 'here';
     const byName = new Map(state.players.map(p => [keyOf(p.name), p]));
     const skipped = [], back = [], fresh = [];
     for (const x of items) {
@@ -495,7 +495,7 @@
         for (const p of added) p.offset = base;
       }
       state.players.push(...added);
-      if (keep) for (const p of [...added, ...back.map(player)]) {
+      for (const p of [...added, ...back.map(player)]) {
         const r = saved(p.name);
         const info = { name: p.name, gender: p.gender, level: p.level, last: came ? now : r ? r.last : 0 };
         if (r) Object.assign(r, info); else state.roster.push(info);
@@ -520,7 +520,7 @@
   };
   function rosterDialog() {
     chosen = new Set(); removing = false;
-    if (!state.roster.length) return newDialog();
+    if (!state.roster.length && addAs() === 'reg') return newDialog();
     openDialog('Chọn người đã lưu', `<div id="r-as">${asSwitch()}</div><div class="find"><input id="r-find" type="search" placeholder="Tìm tên" aria-label="Tìm tên" autocomplete="off">
       <button data-act="new-person">Nhập người mới</button></div><div id="r-list"></div><div class="foot" id="r-foot"></div>`, 'sheet');
     drawRoster();
@@ -534,7 +534,7 @@
       return removing
         ? `<li class="off"><div class="line">${info}</div><button class="ghost danger" data-act="forget" data-name="${k}" aria-label="Xoá ${esc(r.name)}">Xoá</button></li>`
         : `<li><button class="line check-line" data-act="choose" data-name="${k}" aria-pressed="${chosen.has(keyOf(r.name))}"><span class="tick">${icon('check')}</span>${info}</button></li>`;
-    }).join('')}</ul>` : `<p>${q.trim() ? 'Chưa lưu ai tên này.' : 'Mọi người đã lưu đều có trong buổi.'}</p>${q.trim() ? `<button data-act="new-person" data-name="${esc(q.trim())}">Nhập "${esc(q.trim())}" là người mới</button>` : ''}`;
+    }).join('')}</ul>` : `<p>${q.trim() ? 'Chưa lưu ai tên này.' : !state.roster.length ? 'Chưa có ai để chọn. Bấm Nhập người mới để thêm người vừa tới, hoặc nhập trước ở Đăng ký trước.' : 'Mọi người đã lưu đều có trong buổi.'}</p>${q.trim() ? `<button data-act="new-person" data-name="${esc(q.trim())}">Nhập "${esc(q.trim())}" là người mới</button>` : ''}`;
     const every = list.length > 0 && list.every(r => chosen.has(keyOf(r.name)));
     $('r-foot').innerHTML = removing
       ? '<button class="primary" data-act="removing">Xong</button>'
@@ -649,10 +649,9 @@
     close() { dlg.close(); },
     add: rosterDialog,
     'add-as'(d) {
-      const changed = addAs() !== d.v;
       state.addAs = d.v; save();
-      // Đang ở ô nhập mà chuyển sang Đã tới sân: đưa về danh sách để chọn, trừ khi đã gõ dở tên
-      if (changed && d.v === 'here' && $('add-names') && !$('add-names').value.trim() && available().length) rosterDialog();
+      // Đã tới sân luôn là danh sách để chọn, trừ khi đang gõ dở tên; Đăng ký trước mà chưa lưu ai thì về ô nhập
+      if (d.v === 'here' ? $('add-names') && !$('add-names').value.trim() : $('r-list') && !state.roster.length) rosterDialog();
       $('r-as').innerHTML = asSwitch();
       if ($('r-list')) {
         const ok = new Set(available().map(r => keyOf(r.name)));
@@ -699,12 +698,6 @@
     },
     settings: settingsDialog,
     player(d) { playerDialog(d.id); },
-    sample() {
-      const names = ['Minh', 'Lan', 'Hùng', 'Trang', 'Dũng', 'Hoà', 'Phúc', 'Ngọc', 'Tuấn', 'Vy', 'Khoa', 'Thảo', 'Sơn', 'Quỳnh'];
-      const lv = [4, 2, 5, 3, 6, 1, 4, 3, 5, 2, 4, 1, 3, 2];
-      addPlayers(names.map((name, i) => ({ name, gender: i % 2 ? 'f' : 'm', level: Math.min(lv[i], state.levels.length - 1) })), { keep: false, as: 'here' });   // người mẫu không lưu lại
-      toast('Đã nạp 14 người mẫu. Bấm Hoàn tác để bỏ.');
-    },
     suggest(d) {
       const [r] = S.suggest(state, { ...opts(drafted(d.id)), kind: kindOf(d.id), limit: 1 });
       if (!r) return none(d.id);
